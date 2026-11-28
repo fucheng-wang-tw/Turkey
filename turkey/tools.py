@@ -67,14 +67,14 @@ def make_web_search(max_calls: int = 1):
         """
         nonlocal calls
         if calls >= max_calls:
-            logger.info(f"web_search limit reached, skipped: {query}")
+            logger.debug(f"web_search limit reached, skipped: {query}")
             return {
                 "error": "Search limit reached for this message. Do not search again. "
                 "Answer now using the results you already have; if they are not "
                 "enough, tell the user which part you are unsure about."
             }
         calls += 1
-        logger.info(f"web_search called: {query}")
+        logger.debug(f"web_search called: {query}")
         return _tavily_search(query)
 
     return web_search
@@ -94,7 +94,7 @@ def random_pick(options: list[str], count: int = 1) -> dict:
     Returns:
         The picked option(s).
     """
-    logger.info(f"random_pick called: {options}, count={count}")
+    logger.debug(f"random_pick called: {options}, count={count}")
     if not options:
         return {"error": "No options given."}
     count = max(1, min(int(count), len(options)))
@@ -111,7 +111,7 @@ def roll_dice(sides: int = 6, count: int = 1) -> dict:
     Returns:
         Each roll and the total.
     """
-    logger.info(f"roll_dice called: sides={sides}, count={count}")
+    logger.debug(f"roll_dice called: sides={sides}, count={count}")
     sides = max(2, min(int(sides), 1_000_000))
     count = max(1, min(int(count), 100))
     rolls = [random.randint(1, sides) for _ in range(count)]
@@ -159,7 +159,7 @@ def calculate(expression: str) -> dict:
     Returns:
         The numeric result.
     """
-    logger.info(f"calculate called: {expression}")
+    logger.debug(f"calculate called: {expression}")
     try:
         result = _eval_node(ast.parse(expression, mode="eval"))
         if isinstance(result, float):
@@ -184,7 +184,7 @@ def get_exchange_rate(currency: str) -> dict:
     Returns:
         How much TWD one unit of the currency is worth, and the update time.
     """
-    logger.info(f"get_exchange_rate called: {currency}")
+    logger.debug(f"get_exchange_rate called: {currency}")
     code = currency.strip().upper()
     try:
         response = httpx.get(EXCHANGE_RATE_URL, timeout=10)

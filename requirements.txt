@@ -1,6 +1,7 @@
 fastapi
 uvicorn
 python-dotenv
+httpx
 pyyaml
 line-bot-sdk
 google-genai>=2.34.0

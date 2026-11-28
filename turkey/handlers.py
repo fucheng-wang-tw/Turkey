@@ -46,9 +46,10 @@ async def handle_message_event(event: MessageEvent, line_bot_api: AsyncMessaging
         user_text = event.message.text
         conversation_id = get_conversation_id(event)
 
+        logger.debug(f"[{conversation_id}] <- {user_text}")
+
         # Check if message starts with any keyword
         if not any(user_text.startswith(keyword) for keyword in settings.KEYWORDS):
-            logger.info(f"Message from {conversation_id} does not start with keywords: {user_text}")
             return
 
         start_time = time.perf_counter()
@@ -77,8 +78,6 @@ async def handle_message_event(event: MessageEvent, line_bot_api: AsyncMessaging
             history_queue.append({"role": "user", "text": user_text})
             history_queue.append({"role": "model", "text": reply_text})
 
-            logger.info(f"Generated reply: {reply_text}")
-
         except Exception as e:
             logger.error(f"LLM Error: {e}", exc_info=True)
             reply_text = settings.ERROR_MESSAGE
@@ -90,8 +89,10 @@ async def handle_message_event(event: MessageEvent, line_bot_api: AsyncMessaging
                 messages=[TextMessage(text=reply_text)]
             )
         )
+        elapsed = time.perf_counter() - start_time
+        logger.debug(f"[{conversation_id}] -> ({elapsed:.2f}s) {reply_text}")
         logger.info(
-            f"Replied to {conversation_id} in {time.perf_counter() - start_time:.2f}s "
+            f"Replied to {conversation_id} in {elapsed:.2f}s "
             "(keyword match -> LINE reply API)"
         )
 

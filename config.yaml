@@ -9,7 +9,7 @@ keywords:
   - "火雞"
 
 # Reply sent when every LLM model fails
-error_message: "Sorry, I'm having trouble thinking right now. Please try again later."
+error_message: "火雞烤熟了"
 
 # System prompt for the AI
 system_prompt: |
@@ -71,4 +71,7 @@ openai_models:
 openai_base_url: "https://api.openai.com/v1"
 
 # Logging
+# Level: debug, info, warning, error (override with LOG_LEVEL in .env)
+# debug shows incoming LINE messages, tool calls and replies
+log_level: "error"
 log_file: "/var/log/turkey.log"

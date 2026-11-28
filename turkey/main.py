@@ -15,13 +15,14 @@ from .handlers import handle_message_event
 
 # Configure logging
 logging.basicConfig(
-    level=settings.LOG_LEVEL,
+    level=settings.THIRD_PARTY_LOG_LEVEL,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     handlers=[
         logging.FileHandler(settings.LOG_FILE),
         logging.StreamHandler(sys.stderr)
     ]
 )
+logging.getLogger("turkey").setLevel(settings.LOG_LEVEL)
 logger = logging.getLogger(__name__)
 
 # Validate settings on import

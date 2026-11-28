@@ -109,9 +109,7 @@ def _generate_with_tools(model: str, contents: list, system_prompt: str) -> type
         if not function_calls:
             return response
 
-        if tools_allowed:
-            logger.info(f"Gemini request {request_no}: tool calls {[fc.name for fc in function_calls]}")
-        else:
+        if not tools_allowed:
             # The model sometimes ignores mode=NONE. Instead of failing, answer
             # its calls with "limit reached" and ask once more.
             logger.warning(
@@ -179,32 +177,31 @@ async def generate_response_gemini(history_queue: Deque[dict], user_text: str) -
 
     system_prompt = build_system_prompt()
 
-    last_error = None
+    errors = []
     for model in settings.GEMINI_MODELS:
         try:
-            logger.info(f"Trying Gemini model: {model}")
+            logger.debug(f"Trying Gemini model: {model}")
             response = _generate_with_tools(model, contents, system_prompt)
-
-            logger.info(f"Gemini response text: {response.text if response else 'None'}")
 
             if response is None or not hasattr(response, 'text') or response.text is None:
                 logger.warning(f"Gemini model {model} returned invalid response")
+                errors.append(f"{model}: invalid response")
                 continue
 
             reply_text = response.text.strip()
             if not reply_text:
                 logger.warning(f"Gemini model {model} returned empty text")
+                errors.append(f"{model}: empty text")
                 continue
 
             return reply_text
 
         except Exception as e:
             logger.warning(f"Gemini model {model} failed: {e}")
-            last_error = e
+            errors.append(f"{model}: {e}")
             continue
 
-    logger.error(f"All Gemini models failed. Last error: {last_error}", exc_info=True)
-    raise Exception(f"All Gemini models failed: {last_error}")
+    raise Exception("All Gemini models failed: " + "; ".join(errors))
 
 
 async def generate_response_openai(history_queue: Deque[dict], user_text: str) -> str:
@@ -223,10 +220,10 @@ async def generate_response_openai(history_queue: Deque[dict], user_text: str) -
     # Add current user message
     messages.append({"role": "user", "content": user_text})
 
-    last_error = None
+    errors = []
     for model in settings.OPENAI_MODELS:
         try:
-            logger.info(f"Trying OpenAI model: {model}")
+            logger.debug(f"Trying OpenAI model: {model}")
             response = openai_client.chat.completions.create(
                 model=model,
                 messages=messages,
@@ -234,21 +231,20 @@ async def generate_response_openai(history_queue: Deque[dict], user_text: str) -
             )
 
             reply_text = response.choices[0].message.content
-            logger.info(f"OpenAI response text: {reply_text}")
 
             if not reply_text:
                 logger.warning(f"OpenAI model {model} returned empty text")
+                errors.append(f"{model}: empty text")
                 continue
 
             return reply_text.strip()
 
         except Exception as e:
             logger.warning(f"OpenAI model {model} failed: {e}")
-            last_error = e
+            errors.append(f"{model}: {e}")
             continue
 
-    logger.error(f"All OpenAI models failed. Last error: {last_error}", exc_info=True)
-    raise Exception(f"All OpenAI models failed: {last_error}")
+    raise Exception("All OpenAI models failed: " + "; ".join(errors))
 
 
 async def generate_response(history_queue: Deque[dict], user_text: str) -> str:

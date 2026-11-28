@@ -96,6 +96,7 @@ openai_models:
   - "gpt-4o"
 
 # Logging
+log_level: "error"
 log_file: "/var/log/turkey.log"
 ```
 
@@ -139,6 +140,20 @@ OPENAI_BASE_URL=http://localhost:11434/v1  # Ollama example
 Logs are written to:
 - File path configured in `config.yaml` (default: `/var/log/turkey.log`)
 - `stderr` (console)
+
+Log level is set by `log_level` in `config.yaml` (default `error`) and can be
+overridden with `LOG_LEVEL` in `.env` or the environment:
+
+```bash
+LOG_LEVEL=debug python run.py
+```
+
+- `error`: requests that failed (the user got `error_message`)
+- `warning`: recovered problems (model fallback, tool failures)
+- `info`: one summary line per reply, startup info
+- `debug`: incoming LINE messages (`<-`), model attempts, tool calls, replies (`->`)
+
+Third-party libraries (httpx, google_genai, uvicorn) stay at `warning` or above.
 
 ## LINE Webhook
 

@@ -62,7 +62,10 @@ class Settings:
     TEMPERATURE: float = _config.get("temperature", 0.7)
 
     # Logging
-    LOG_LEVEL: int = logging.INFO
+    LOG_LEVEL_NAME: str = os.getenv("LOG_LEVEL", str(_config.get("log_level", "error"))).upper()
+    LOG_LEVEL: int = logging.getLevelName(LOG_LEVEL_NAME) if LOG_LEVEL_NAME in ("DEBUG", "INFO", "WARNING", "ERROR") else logging.ERROR
+    # Third-party libraries (httpx, google_genai, uvicorn...) never go below WARNING
+    THIRD_PARTY_LOG_LEVEL: int = max(LOG_LEVEL, logging.WARNING)
     LOG_FILE: str = _config.get("log_file", "/var/log/turkey.log")
 
     @classmethod
@@ -84,6 +87,13 @@ class Settings:
             logging.error(
                 f"Unknown gemini_thinking_level '{cls.GEMINI_THINKING_LEVEL.lower()}'. "
                 "Must be one of: minimal, low, medium, high."
+            )
+            sys.exit(1)
+
+        if cls.LOG_LEVEL_NAME not in ("DEBUG", "INFO", "WARNING", "ERROR"):
+            logging.error(
+                f"Unknown log_level '{cls.LOG_LEVEL_NAME.lower()}'. "
+                "Must be one of: debug, info, warning, error."
             )
             sys.exit(1)
 
