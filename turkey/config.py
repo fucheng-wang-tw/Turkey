@@ -62,8 +62,8 @@ class Settings:
     TEMPERATURE: float = _config.get("temperature", 0.7)
 
     # Logging
-    LOG_LEVEL_NAME: str = os.getenv("LOG_LEVEL", str(_config.get("log_level", "error"))).upper()
-    LOG_LEVEL: int = logging.getLevelName(LOG_LEVEL_NAME) if LOG_LEVEL_NAME in ("DEBUG", "INFO", "WARNING", "ERROR") else logging.ERROR
+    LOG_LEVEL_NAME: str = os.getenv("LOG_LEVEL", str(_config.get("log_level", "warning"))).upper()
+    LOG_LEVEL: int = logging.getLevelName(LOG_LEVEL_NAME) if LOG_LEVEL_NAME in ("DEBUG", "INFO", "WARNING", "ERROR") else logging.WARNING
     # Third-party libraries (httpx, google_genai, uvicorn...) never go below WARNING
     THIRD_PARTY_LOG_LEVEL: int = max(LOG_LEVEL, logging.WARNING)
     LOG_FILE: str = _config.get("log_file", "/var/log/turkey.log")

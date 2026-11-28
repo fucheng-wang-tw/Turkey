@@ -73,5 +73,5 @@ openai_base_url: "https://api.openai.com/v1"
 # Logging
 # Level: debug, info, warning, error (override with LOG_LEVEL in .env)
 # debug shows incoming LINE messages, tool calls and replies
-log_level: "error"
+log_level: "warning"
 log_file: "/var/log/turkey.log"

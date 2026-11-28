@@ -96,7 +96,7 @@ openai_models:
   - "gpt-4o"
 
 # Logging
-log_level: "error"
+log_level: "warning"
 log_file: "/var/log/turkey.log"
 ```
 
@@ -141,7 +141,7 @@ Logs are written to:
 - File path configured in `config.yaml` (default: `/var/log/turkey.log`)
 - `stderr` (console)
 
-Log level is set by `log_level` in `config.yaml` (default `error`) and can be
+Log level is set by `log_level` in `config.yaml` (default `warning`) and can be
 overridden with `LOG_LEVEL` in `.env` or the environment:
 
 ```bash
