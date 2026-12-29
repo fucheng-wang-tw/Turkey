@@ -6,3 +6,4 @@ pyyaml
 line-bot-sdk
 google-genai>=2.34.0
 openai
+anthropic>=2,<3

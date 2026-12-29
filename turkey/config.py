@@ -32,7 +32,7 @@ class Settings:
     LINE_CHANNEL_ACCESS_TOKEN: str = os.getenv("LINE_CHANNEL_ACCESS_TOKEN", "")
     LINE_CHANNEL_SECRET: str = os.getenv("LINE_CHANNEL_SECRET", "")
 
-    # API format: "gemini" or "openai"
+    # API format: "gemini", "openai" or "anthropic"
     API_FORMAT: str = os.getenv("API_FORMAT", "gemini").lower()
 
     # Gemini configuration
@@ -48,7 +48,17 @@ class Settings:
     )
     OPENAI_MODELS: List[str] = _config.get("openai_models", ["gpt-4o-mini"])
 
-    # Tavily web search (optional; enables the web_search tool for Gemini)
+    # Anthropic configuration (official API or a compatible endpoint)
+    ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
+    ANTHROPIC_BASE_URL: str = os.getenv(
+        "ANTHROPIC_BASE_URL",
+        _config.get("anthropic_base_url", "https://api.anthropic.com")
+    )
+    ANTHROPIC_MODELS: List[str] = _config.get("anthropic_models", ["claude-sonnet-5-6"])
+    ANTHROPIC_EFFORT: str = str(_config.get("anthropic_effort", "medium")).lower()
+    ANTHROPIC_TIMEOUT: float = _config.get("anthropic_timeout", 50)
+
+    # Tavily web search (optional; enables the web_search tool for Gemini and Anthropic)
     TAVILY_API_KEY: str = os.getenv("TAVILY_API_KEY", "")
 
     # Application settings (from config.yaml)
@@ -83,6 +93,17 @@ class Settings:
             logging.error("OPENAI_API_KEY must be set when using OpenAI format.")
             sys.exit(1)
 
+        if cls.API_FORMAT == "anthropic" and not cls.ANTHROPIC_API_KEY:
+            logging.error("ANTHROPIC_API_KEY must be set when using Anthropic format.")
+            sys.exit(1)
+
+        if cls.ANTHROPIC_EFFORT not in ("low", "medium", "high", "xhigh", "max"):
+            logging.error(
+                f"Unknown anthropic_effort '{cls.ANTHROPIC_EFFORT}'. "
+                "Must be one of: low, medium, high, xhigh, max."
+            )
+            sys.exit(1)
+
         if cls.GEMINI_THINKING_LEVEL not in ("MINIMAL", "LOW", "MEDIUM", "HIGH"):
             logging.error(
                 f"Unknown gemini_thinking_level '{cls.GEMINI_THINKING_LEVEL.lower()}'. "
@@ -97,8 +118,8 @@ class Settings:
             )
             sys.exit(1)
 
-        if cls.API_FORMAT not in ("gemini", "openai"):
-            logging.error(f"Unknown API_FORMAT '{cls.API_FORMAT}'. Must be 'gemini' or 'openai'.")
+        if cls.API_FORMAT not in ("gemini", "openai", "anthropic"):
+            logging.error(f"Unknown API_FORMAT '{cls.API_FORMAT}'. Must be 'gemini', 'openai' or 'anthropic'.")
             sys.exit(1)
 
 

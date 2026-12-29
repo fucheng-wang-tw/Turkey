@@ -48,7 +48,7 @@ system_prompt: |
   - 回答時不用列出搜尋過程或一長串來源，必要時最多附一個最相關的連結。
   - 不確定的事實不要瞎掰，直接說不確定。
 
-# LLM settings
+# LLM settings (temperature is not used by Anthropic, whose API rejects it)
 temperature: 0.7
 
 # Gemini thinking level: minimal, low, medium, high (higher = smarter but slower)
@@ -69,6 +69,21 @@ openai_models:
 
 # Default OpenAI base URL (can be overridden in .env)
 openai_base_url: "https://api.openai.com/v1"
+
+# Anthropic models (tried in order on failure)
+anthropic_models:
+  - "claude-sonnet-5-6"
+  - "claude-opus-5-6"
+
+# Anthropic effort: low, medium, high, xhigh, max (higher = smarter but slower)
+anthropic_effort: "medium"
+
+# Seconds allowed for a whole reply, including tools and model fallback.
+# Keep it under a minute: LINE reply tokens expire.
+anthropic_timeout: 50
+
+# Default Anthropic base URL (can be overridden in .env)
+anthropic_base_url: "https://api.anthropic.com"
 
 # Logging
 # Level: debug, info, warning, error (override with LOG_LEVEL in .env)

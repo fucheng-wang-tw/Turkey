@@ -1,10 +1,10 @@
 # Turkey Bot
 
-A LINE chatbot powered by LLM APIs (Google Gemini or OpenAI-compatible).
+A LINE chatbot powered by LLM APIs (Google Gemini, OpenAI-compatible or Anthropic Claude).
 
 ## Features
 
-- **Multi-API Support**: Switch between Gemini and OpenAI-compatible APIs via configuration
+- **Multi-API Support**: Switch between Gemini, OpenAI-compatible and Anthropic APIs via configuration
 - **Model Fallback**: Automatically tries backup models if the primary fails
 - **Conversation Memory**: Maintains conversation history per user/group (configurable limit)
 - **Keyword Activation**: Only responds to messages starting with configured keywords
@@ -61,10 +61,12 @@ Required environment variables:
 
 - `LINE_CHANNEL_ACCESS_TOKEN` - From LINE Developers Console
 - `LINE_CHANNEL_SECRET` - From LINE Developers Console
-- `API_FORMAT` - Either `gemini` or `openai`
+- `API_FORMAT` - `gemini`, `openai` or `anthropic`
 - `GEMINI_API_KEY` - Required if using Gemini
 - `OPENAI_API_KEY` - Required if using OpenAI format
 - `OPENAI_BASE_URL` - Optional, for OpenAI-compatible endpoints
+- `ANTHROPIC_API_KEY` - Required if using Anthropic format
+- `ANTHROPIC_BASE_URL` - Optional, for Anthropic-compatible endpoints
 
 ### 3. Configure Application
 
@@ -94,6 +96,12 @@ gemini_models:
 openai_models:
   - "gpt-4o-mini"
   - "gpt-4o"
+
+anthropic_models:
+  - "claude-sonnet-5-6"
+  - "claude-opus-5-6"
+anthropic_effort: "medium"
+anthropic_timeout: 50
 
 # Logging
 log_level: "warning"
@@ -133,6 +141,28 @@ OPENAI_BASE_URL=https://api.openai.com/v1
 API_FORMAT=openai
 OPENAI_API_KEY=any-value
 OPENAI_BASE_URL=http://localhost:11434/v1  # Ollama example
+```
+
+### Anthropic (Claude)
+
+```bash
+API_FORMAT=anthropic
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+Claude can use the same tools as Gemini (random pick, dice, calculator, exchange
+rate, and web search when `TAVILY_API_KEY` is set), but it can't read URLs.
+`temperature` is not sent, because the API rejects it.
+
+### claude-api-sim (Claude subscription)
+
+[claude-api-sim](https://github.com/fucheng-wang-tw/claude-api-sim) serves the
+Anthropic Messages API locally:
+
+```bash
+API_FORMAT=anthropic
+ANTHROPIC_BASE_URL=http://localhost:12000
+ANTHROPIC_API_KEY=any-value  # its LOCAL_API_KEY, if set
 ```
 
 ## Logging
