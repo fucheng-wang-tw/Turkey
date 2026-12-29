@@ -150,8 +150,9 @@ API_FORMAT=anthropic
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-Claude can use the same tools as Gemini (random pick, dice, calculator, exchange
-rate, and web search when `TAVILY_API_KEY` is set), but it can't read URLs.
+Claude uses only the API's built-in web search and web fetch, so `TAVILY_API_KEY`
+isn't needed. The bot's own tools (random pick, dice, calculator, exchange rate)
+are for Gemini. Its tool rules are in `anthropic_tools_prompt` in `config.yaml`.
 `temperature` is not sent, because the API rejects it.
 
 ### claude-api-sim (Claude subscription)

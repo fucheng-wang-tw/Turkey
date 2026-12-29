@@ -58,11 +58,14 @@ class Settings:
     ANTHROPIC_EFFORT: str = str(_config.get("anthropic_effort", "medium")).lower()
     ANTHROPIC_TIMEOUT: float = _config.get("anthropic_timeout", 50)
 
-    # Tavily web search (optional; enables the web_search tool for Gemini and Anthropic)
+    # Tavily web search (optional; enables the web_search tool for Gemini)
     TAVILY_API_KEY: str = os.getenv("TAVILY_API_KEY", "")
 
     # Application settings (from config.yaml)
     SYSTEM_PROMPT: str = _config.get("system_prompt", "You are a helpful assistant.")
+    # Tool rules added to the system prompt: our own tools, or Claude's built-in ones
+    CUSTOM_TOOLS_PROMPT: str = _config.get("custom_tools_prompt", "")
+    ANTHROPIC_TOOLS_PROMPT: str = _config.get("anthropic_tools_prompt", "")
     MAX_HISTORY_LENGTH: int = _config.get("max_history_length", 20)
     KEYWORDS: List[str] = _config.get("keywords", ["欸", "火雞"])
     ERROR_MESSAGE: str = _config.get(
