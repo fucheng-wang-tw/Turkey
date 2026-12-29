@@ -19,7 +19,12 @@ turkey_v2/
 ├── turkey/                 # Main package
 │   ├── __init__.py
 │   ├── config.py          # Configuration loading
-│   ├── llm.py             # LLM client implementations
+│   ├── llm/               # LLM providers, only the API_FORMAT one is loaded
+│   │   ├── common.py      # Shared system prompt
+│   │   ├── gemini.py
+│   │   ├── openai.py
+│   │   └── anthropic.py
+│   ├── tools.py           # The bot's own tools (Gemini)
 │   ├── handlers.py        # LINE event handlers
 │   └── main.py            # FastAPI application
 ├── config.yaml            # Application settings

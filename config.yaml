@@ -43,6 +43,14 @@ system_prompt: |
   - 回答時不用列出搜尋過程或一長串來源，必要時最多附一個最相關的連結。
   - 不確定的事實不要瞎掰，直接說不確定。
 
+# Logging
+# Level: debug, info, warning, error (override with LOG_LEVEL in .env)
+# debug shows incoming LINE messages, tool calls and replies
+log_level: "warning"
+log_file: "/var/log/turkey.log"
+
+# ---------- Gemini and OpenAI ----------
+
 # Added to the system prompt for Gemini and OpenAI (the bot's own tools)
 custom_tools_prompt: |
   隨機、計算、匯率：
@@ -50,18 +58,10 @@ custom_tools_prompt: |
   - 分帳、折扣、百分比這類需要算數字的問題，用 calculate 算，不要心算。很簡單的算術（例如 2+3）可以直接回答。
   - 問匯率一律用 get_exchange_rate，不要用 web_search。回答時提醒這是國際參考匯率，銀行實際買賣價會有一點差異。
 
-# Added to the system prompt for Anthropic (only built-in web_search and web_fetch)
-anthropic_tools_prompt: |
-  隨機、計算、匯率：
-  - 使用者要你抽籤、隨機選、擲骰子或決定吃什麼時，直接選一個結果給他，不用搜尋。
-  - 分帳、折扣、百分比這類問題，仔細算對再回答，不用搜尋。
-  - 問匯率時用 web_search 查最新匯率，回答時提醒銀行實際買賣價會有一點差異。
-
-  來源：
-  - 就算搜尋工具要求列出來源，也不要列。LINE 不支援 Markdown，不要寫 [標題](網址)；真的需要附連結時，最多一個，直接貼網址。
-
-# LLM settings (temperature is not used by Anthropic, whose API rejects it)
+# Not used by Anthropic, whose API rejects it
 temperature: 0.7
+
+# ---------- Gemini ----------
 
 # Gemini thinking level: minimal, low, medium, high (higher = smarter but slower)
 gemini_thinking_level: "high"
@@ -74,6 +74,8 @@ gemini_models:
   - "gemini-3.6-flash"
   - "gemini-3.8-flash"
 
+# ---------- OpenAI ----------
+
 # OpenAI models (tried in order on failure)
 openai_models:
   - "gemini-3-pro"
@@ -81,6 +83,18 @@ openai_models:
 
 # Default OpenAI base URL (can be overridden in .env)
 openai_base_url: "https://api.openai.com/v1"
+
+# ---------- Anthropic ----------
+
+# Added to the system prompt for Anthropic (only built-in web_search and web_fetch)
+anthropic_tools_prompt: |
+  隨機、計算、匯率：
+  - 使用者要你抽籤、隨機選、擲骰子或決定吃什麼時，直接選一個結果給他，不用搜尋。
+  - 分帳、折扣、百分比這類問題，仔細算對再回答，不用搜尋。
+  - 問匯率時用 web_search 查最新匯率，回答時提醒銀行實際買賣價會有一點差異。
+
+  來源：
+  - 就算搜尋工具要求列出來源，也不要列。LINE 不支援 Markdown，不要寫 [標題](網址)；真的需要附連結時，最多一個，直接貼網址。
 
 # Anthropic models (tried in order on failure)
 anthropic_models:
@@ -96,9 +110,3 @@ anthropic_timeout: 50
 
 # Default Anthropic base URL (can be overridden in .env)
 anthropic_base_url: "https://api.anthropic.com"
-
-# Logging
-# Level: debug, info, warning, error (override with LOG_LEVEL in .env)
-# debug shows incoming LINE messages, tool calls and replies
-log_level: "warning"
-log_file: "/var/log/turkey.log"
