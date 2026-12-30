@@ -65,6 +65,7 @@ class Settings:
     SYSTEM_PROMPT: str = _config.get("system_prompt", "You are a helpful assistant.")
     # Stickers the bot may send: mood -> "package ID/sticker ID"
     STICKERS: Dict[str, str] = {str(k): str(v) for k, v in (_config.get("stickers") or {}).items()}
+    STICKER_MIN_SCORE: float = _config.get("sticker_min_score", 0.7)
     STICKER_CHANCE: float = _config.get("sticker_chance", 0.25)
     if STICKERS:
         SYSTEM_PROMPT = (
@@ -118,9 +119,11 @@ class Settings:
                 logging.error(f"{name.lower()} must be a number, 0 or higher (whole, except for minutes).")
                 sys.exit(1)
 
-        if type(cls.STICKER_CHANCE) not in (int, float) or not 0 <= cls.STICKER_CHANCE <= 1:
-            logging.error("sticker_chance must be a number from 0 to 1.")
-            sys.exit(1)
+        for name in ("STICKER_MIN_SCORE", "STICKER_CHANCE"):
+            value = getattr(cls, name)
+            if type(value) not in (int, float) or not 0 <= value <= 1:
+                logging.error(f"{name.lower()} must be a number from 0 to 1.")
+                sys.exit(1)
 
         for mood, sticker in cls.STICKERS.items():
             package_id, _, sticker_id = sticker.partition("/")

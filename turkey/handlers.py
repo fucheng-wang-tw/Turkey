@@ -23,6 +23,20 @@ from .stickers import take_sticker
 logger = logging.getLogger(__name__)
 
 
+# LINE rejects longer messages. It counts UTF-16 units, so most emoji are 2
+MAX_REPLY_UNITS = 5000
+
+
+def shorten_reply(text: str) -> str:
+    """Cut a reply that is too long for one LINE message."""
+    data = text.encode("utf-16-le")
+    if len(data) <= MAX_REPLY_UNITS * 2:
+        return text
+    logger.warning(f"Reply of {len(data) // 2} characters was cut to {MAX_REPLY_UNITS}")
+    # "ignore" drops an emoji that was cut in half
+    return data[:(MAX_REPLY_UNITS - 1) * 2].decode("utf-16-le", "ignore") + "…"
+
+
 def is_calling_bot(message: ChatMessage) -> bool:
     """Whether a message starts with any keyword."""
     return message.kind == "text" and message.text.startswith(tuple(settings.KEYWORDS))
@@ -68,13 +82,15 @@ async def handle_message_event(event: MessageEvent, message: ChatMessage,
         answered = False
         images = {}
         mood = None
+        sticker_note = "none"
         try:
             if SUPPORTS_IMAGES:
                 images = await load_images(message, before, line_blob_api)
             prompt = await build_prompt(event, message, before, list(images), line_bot_api)
-            reply_text, mood = take_sticker(await generate_response(prompt, images))
+            reply_text, mood, sticker_note = take_sticker(await generate_response(prompt, images))
+            reply_text = shorten_reply(reply_text)
             if not reply_text and not mood:
-                raise ValueError("the reply had only an unknown sticker")
+                raise ValueError("the reply was empty or had only an unknown sticker")
             answered = True
         except Exception as e:
             logger.error(f"LLM Error: {e}", exc_info=True)
@@ -92,7 +108,7 @@ async def handle_message_event(event: MessageEvent, message: ChatMessage,
         logger.debug(f"[{conversation_id}] -> ({elapsed:.2f}s) {reply_text}")
         logger.info(
             f"Replied to {conversation_id} in {elapsed:.2f}s "
-            "(keyword match -> LINE reply API)"
+            f"(keyword match -> LINE reply API), sticker: {sticker_note}"
         )
 
     except Exception as e:

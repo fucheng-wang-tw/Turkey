@@ -82,11 +82,21 @@ stickers:
   雙手摀嘴偷笑看好戲: 11538/51626512  # Moon
   敲自己頭吐舌頭裝傻認錯: 11538/51626515  # Moon
   雙手交握一臉陰沉覺得事情不單純: 11538/51626514  # James
-sticker_chance: 0.3  # how often a reply gets its sticker, from 0 (never) to 1 (always)
+# The LLM scores how well a sticker suits each reply, from 0 to 1. One is sent if the
+# score is at least sticker_min_score, and then only with a probability of sticker_chance.
+sticker_min_score: 0.7
+sticker_chance: 0.6
 sticker_prompt: |
   貼圖：
-  - 每次回覆的最後都加一個標記，從下面選最符合這則回覆的一個，例如 [貼圖:傻眼到石化碎掉]，程式會換成 LINE 貼圖。
-  - 只加一個，名字要一字不差，不要自己發明。文字還是要寫，也不用提到貼圖。
+  - 每次回覆的最後都加一個標記：[貼圖:名字|分數]，例如 [貼圖:傻眼到石化碎掉|0.85]。程式會看分數決定要不要換成 LINE 貼圖。
+  - 名字從下面選最符合這則回覆的一個，要一字不差，不要自己發明。只加一個，文字還是要寫，也不用提到貼圖。
+  - 分數是這則回覆配貼圖有多適合，從 0 到 1，不是情緒有多強：
+    0.9：笑點、吐槽、嘴砲、大喜事，貼了明顯更好笑或更有氣氛
+    0.7：有明顯的情緒或玩笑，貼了會加分
+    0.5：普通閒聊，可有可無
+    0.3：一般問答、建議、推薦
+    0.1：查資料、翻譯、計算，或對方是認真難過、在講嚴肅的事
+  - 照實打分，不要每次都給高分。
 
 # Logging
 # Level: debug, info, warning, error (override with LOG_LEVEL in .env)

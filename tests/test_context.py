@@ -198,11 +198,21 @@ class ContextTest(unittest.TestCase):
     @patch.object(settings, "STICKERS", {"石化": "11537/52002766"})
     def test_stickers(self):
         sally = settings.STICKERS["石化"].split("/")[1]
-        self.llm.return_value = "蛤\n[貼圖:石化]"
-        for roll, expected in ((0.25, ["蛤"]), (0.24, ["蛤", sally])):
-            with patch.object(settings, "STICKER_CHANCE", 0.25), patch.object(stickers.random, "random", return_value=roll):
+        chance = patch.object(settings, "STICKER_CHANCE", 0.6)
+        for tag, roll, expected, note in (
+            ("[貼圖:石化|0.69]", 0, ["蛤"], "石化 (score 0.69, score too low)"),
+            ("[貼圖:石化|0.7]", 0.6, ["蛤"], "石化 (score 0.70, skipped by chance)"),
+            ("[貼圖:石化]", 0, ["蛤"], "石化 (score ?, invalid score)"),
+            ("[貼圖:石化|很高]", 0, ["蛤"], "石化 (score ?, invalid score)"),
+            ("[貼圖:石化|0.7]", 0.59, ["蛤", sally], "石化 (score 0.70, sent)"),
+        ):
+            self.llm.return_value = f"蛤\n{tag}"
+            with chance, patch.object(settings, "STICKER_MIN_SCORE", 0.7), \
+                    patch.object(stickers.random, "random", return_value=roll), \
+                    self.assertLogs("turkey.handlers", "INFO") as logs:
                 self.say("火雞")
-            self.assertEqual(self.sent(), expected)
+            self.assertEqual(self.sent(), expected, tag)
+            self.assertIn(f"sticker: {note}", logs.output[-1])
         self.say("火雞")
         self.assertIn("火雞（你）：蛤 [貼圖:石化]", self.prompt())
         self.llm.return_value = "[貼圖：石化]"  # nothing else to send
@@ -215,13 +225,34 @@ class ContextTest(unittest.TestCase):
         self.llm.return_value = "好喔 [貼圖:跳舞熊大]"
         self.say("火雞")
         self.assertEqual(self.sent(), ["好喔"])
-        self.llm.return_value = "好喔 [貼圖:石化]"
+        self.llm.return_value = "好喔 [貼圖:石化|1]"
         ok = self.line.reply_message.return_value
         self.line.reply_message.side_effect = [ApiException(status=400), ok]
         with patch.object(settings, "STICKER_CHANCE", 1):
             self.say("火雞")
         self.assertEqual(self.line.reply_message.await_count, 3)
         self.assertEqual(self.sent(), ["好喔"])
+
+    @patch.object(settings, "STICKERS", {"石化": "11537/52002766"})
+    @patch.object(settings, "STICKER_CHANCE", 1)
+    def test_malformed_sticker_tags(self):
+        for tag, sent in {
+            "[貼圖:石化|nan]": False, "[貼圖:石化|inf]": False, "[貼圖:石化|85]": False, "[貼圖:石化|-1]": False,
+            "[貼圖:石化|0.9|1]": False, "[貼圖:]": False, "[貼圖:石化 熊大|1]": False, "[貼圖:" + "哈" * 60: False,
+            "[貼圖:石化|0.9": True, "【貼圖：石化｜0.9】": True, "［貼圖: 石化 | 1 ］": True, "[貼圖:熊大|1][貼圖:石化|1]": True,
+        }.items():
+            text, mood, _ = stickers.take_sticker(f"蛤\n{tag}")
+            self.assertEqual((text, mood), ("蛤", "石化" if sent else None), tag)
+        self.assertEqual(stickers.take_sticker("蛤[貼圖[貼圖:x]:石化|1]\ud83d")[0], "蛤")
+        self.assertEqual(stickers.take_sticker("你傳的[貼圖]我看不到")[0], "你傳的[貼圖]我看不到")
+
+    def test_long_reply_is_cut(self):
+        self.llm.return_value = "哈" + "😂" * 3000
+        with self.assertLogs("turkey.handlers", "WARNING"):
+            self.say("火雞")
+        text = self.sent()[0]
+        self.assertLessEqual(len(text.encode("utf-16-le")) // 2, 5000)
+        self.assertTrue(text.endswith("😂…"))
 
     def test_llm_failure_sends_error_message(self):
         self.llm.side_effect = RuntimeError("boom")

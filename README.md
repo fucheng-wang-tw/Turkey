@@ -192,7 +192,7 @@ LOG_LEVEL=debug python run.py
 
 - `error`: requests that failed (the user got `error_message`)
 - `warning`: recovered problems (model fallback, tool failures)
-- `info`: one summary line per reply, startup info
+- `info`: one summary line per reply, with the sticker and its score, startup info
 - `debug`: incoming LINE messages (`<-`), the full prompt, model attempts, token usage,
   tool calls, replies (`->`). This writes the chat to the log, so use it only for testing
 
@@ -225,7 +225,8 @@ it, and sends them to the LLM when someone does. Tell the group about this.
 ## Stickers
 
 The bot can add a sticker to a reply, chosen by mood from `stickers` in `config.yaml`.
-`sticker_chance` sets how often (default 0.25).
+The LLM also scores how well a sticker suits the reply: one is sent if the score reaches
+`sticker_min_score`, with a probability of `sticker_chance`.
 It is part of the same reply, so it doesn't count towards LINE's message quota.
 Only stickers in [LINE's list](https://developers.line.biz/en/docs/messaging-api/sticker-list/)
 can be sent by bots.
