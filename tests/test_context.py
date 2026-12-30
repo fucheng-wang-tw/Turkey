@@ -20,7 +20,8 @@ settings.LOG_FILE = os.devnull  # before main opens it
 
 from fastapi.testclient import TestClient
 from PIL import Image
-from turkey import context, handlers, main
+from linebot.v3.messaging import ApiException
+from turkey import context, handlers, main, stickers
 
 
 class ContextTest(unittest.TestCase):
@@ -190,6 +191,37 @@ class ContextTest(unittest.TestCase):
         self.say("火雞", id="same")
         self.assertEqual(self.llm.await_count, 1)
         self.assertNotIn("秘密", self.prompt())
+
+    def sent(self):
+        return [getattr(m, "text", None) or m.sticker_id for m in self.line.reply_message.await_args.args[0].messages]
+
+    @patch.object(settings, "STICKERS", {"石化": "11537/52002766"})
+    def test_stickers(self):
+        sally = settings.STICKERS["石化"].split("/")[1]
+        self.llm.return_value = "蛤\n[貼圖:石化]"
+        for roll, expected in ((0.25, ["蛤"]), (0.24, ["蛤", sally])):
+            with patch.object(settings, "STICKER_CHANCE", 0.25), patch.object(stickers.random, "random", return_value=roll):
+                self.say("火雞")
+            self.assertEqual(self.sent(), expected)
+        self.say("火雞")
+        self.assertIn("火雞（你）：蛤 [貼圖:石化]", self.prompt())
+        self.llm.return_value = "[貼圖：石化]"  # nothing else to send
+        with patch.object(settings, "STICKER_CHANCE", 0):
+            self.say("火雞")
+        self.assertEqual(self.sent(), [sally])
+
+    @patch.object(settings, "STICKERS", {"石化": "11537/52002766"})
+    def test_unknown_or_rejected_sticker(self):
+        self.llm.return_value = "好喔 [貼圖:跳舞熊大]"
+        self.say("火雞")
+        self.assertEqual(self.sent(), ["好喔"])
+        self.llm.return_value = "好喔 [貼圖:石化]"
+        ok = self.line.reply_message.return_value
+        self.line.reply_message.side_effect = [ApiException(status=400), ok]
+        with patch.object(settings, "STICKER_CHANCE", 1):
+            self.say("火雞")
+        self.assertEqual(self.line.reply_message.await_count, 3)
+        self.assertEqual(self.sent(), ["好喔"])
 
     def test_llm_failure_sends_error_message(self):
         self.llm.side_effect = RuntimeError("boom")

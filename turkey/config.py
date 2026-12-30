@@ -4,7 +4,7 @@ import os
 import sys
 import logging
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 
 import yaml
 from dotenv import load_dotenv
@@ -63,6 +63,14 @@ class Settings:
 
     # Application settings (from config.yaml)
     SYSTEM_PROMPT: str = _config.get("system_prompt", "You are a helpful assistant.")
+    # Stickers the bot may send: mood -> "package ID/sticker ID"
+    STICKERS: Dict[str, str] = {str(k): str(v) for k, v in (_config.get("stickers") or {}).items()}
+    STICKER_CHANCE: float = _config.get("sticker_chance", 0.25)
+    if STICKERS:
+        SYSTEM_PROMPT = (
+            f"{SYSTEM_PROMPT.rstrip()}\n\n{_config.get('sticker_prompt', '').rstrip()}\n"
+            f"可用的貼圖：{'、'.join(STICKERS)}\n"
+        )
     # Tool rules added to the system prompt: our own tools, or Claude's built-in ones
     CUSTOM_TOOLS_PROMPT: str = _config.get("custom_tools_prompt", "")
     ANTHROPIC_TOOLS_PROMPT: str = _config.get("anthropic_tools_prompt", "")
@@ -108,6 +116,16 @@ class Settings:
             value = getattr(cls, name)
             if type(value) not in ((int, float) if name == "CONTEXT_MAX_MINUTES" else (int,)) or value < 0:
                 logging.error(f"{name.lower()} must be a number, 0 or higher (whole, except for minutes).")
+                sys.exit(1)
+
+        if type(cls.STICKER_CHANCE) not in (int, float) or not 0 <= cls.STICKER_CHANCE <= 1:
+            logging.error("sticker_chance must be a number from 0 to 1.")
+            sys.exit(1)
+
+        for mood, sticker in cls.STICKERS.items():
+            package_id, _, sticker_id = sticker.partition("/")
+            if not (package_id.isdecimal() and sticker_id.isdecimal()):
+                logging.error(f"Sticker '{mood}' must be 'package ID/sticker ID', not '{sticker}'.")
                 sys.exit(1)
 
         if cls.ANTHROPIC_EFFORT not in ("low", "medium", "high", "xhigh", "max"):

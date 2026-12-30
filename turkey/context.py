@@ -146,10 +146,10 @@ def record_message(event: MessageEvent) -> Optional[Tuple[ChatMessage, List[Chat
     return message, before
 
 
-def record_reply(conversation_id: str, message_id: str, text: str, seen_images: List[int]) -> None:
+def record_reply(conversation_id: str, message_ids: List[str], text: str, seen_images: List[int]) -> None:
     """Remember what the bot answered, and which images it was looking at."""
     CHATS[conversation_id].append(
-        ChatMessage(ids=[message_id], timestamp=time.time(), kind="text", text=text,
+        ChatMessage(ids=message_ids, timestamp=time.time(), kind="text", text=text,
                     is_bot=True, seen_images=seen_images)
     )
 

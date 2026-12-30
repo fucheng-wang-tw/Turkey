@@ -24,6 +24,7 @@ turkey_v2/
 │   │   ├── gemini.py
 │   │   ├── openai.py
 │   │   └── anthropic.py
+│   ├── stickers.py        # Stickers added to replies
 │   ├── tools.py           # The bot's own tools (Gemini)
 │   ├── context.py         # Recent messages and the prompt built from them
 │   ├── handlers.py        # LINE event handlers
@@ -220,6 +221,14 @@ it, and sends them to the LLM when someone does. Tell the group about this.
 - Photos are numbered per chat (`[圖片1]`, `[圖片2]`...), in album order. A photo keeps its
   number in later prompts, and those not sent this time are marked so.
 - Stickers and other files are only noted as `[貼圖]`, `[檔案]` and so on.
+
+## Stickers
+
+The bot can add a sticker to a reply, chosen by mood from `stickers` in `config.yaml`.
+`sticker_chance` sets how often (default 0.25).
+It is part of the same reply, so it doesn't count towards LINE's message quota.
+Only stickers in [LINE's list](https://developers.line.biz/en/docs/messaging-api/sticker-list/)
+can be sent by bots.
 
 ## Tests
 

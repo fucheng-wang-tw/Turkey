@@ -2,12 +2,14 @@
 
 import logging
 import time
-from typing import List
+from typing import List, Optional
 
 from linebot.v3.messaging import (
     AsyncMessagingApi,
     AsyncMessagingApiBlob,
+    ApiException,
     ReplyMessageRequest,
+    StickerMessage,
     TextMessage,
     ShowLoadingAnimationRequest
 )
@@ -16,6 +18,7 @@ from linebot.v3.webhooks import MessageEvent
 from .config import settings
 from .context import ChatMessage, build_prompt, get_conversation_id, load_images, record_reply
 from .llm import SUPPORTS_IMAGES, generate_response
+from .stickers import take_sticker
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +26,23 @@ logger = logging.getLogger(__name__)
 def is_calling_bot(message: ChatMessage) -> bool:
     """Whether a message starts with any keyword."""
     return message.kind == "text" and message.text.startswith(tuple(settings.KEYWORDS))
+
+
+async def send_reply(api: AsyncMessagingApi, reply_token: str, text: str, mood: Optional[str]) -> List[str]:
+    """Reply with text, a sticker or both. Returns the IDs of the sent messages."""
+    messages = [TextMessage(text=text)] if text else []
+    if mood:
+        package_id, sticker_id = settings.STICKERS[mood].split("/")
+        messages.append(StickerMessage(package_id=package_id, sticker_id=sticker_id))
+    try:
+        response = await api.reply_message(ReplyMessageRequest(reply_token=reply_token, messages=messages))
+    except ApiException as e:
+        # LINE rejects the whole reply over a bad sticker, so try the text alone
+        if e.status != 400 or len(messages) < 2:
+            raise
+        logger.warning(f"LINE rejected the reply with sticker {mood}, sending only the text: {e.body}")
+        response = await api.reply_message(ReplyMessageRequest(reply_token=reply_token, messages=messages[:1]))
+    return [message.id for message in response.sent_messages]
 
 
 async def handle_message_event(event: MessageEvent, message: ChatMessage,
@@ -47,25 +67,26 @@ async def handle_message_event(event: MessageEvent, message: ChatMessage,
 
         answered = False
         images = {}
+        mood = None
         try:
             if SUPPORTS_IMAGES:
                 images = await load_images(message, before, line_blob_api)
             prompt = await build_prompt(event, message, before, list(images), line_bot_api)
-            reply_text = await generate_response(prompt, images)
+            reply_text, mood = take_sticker(await generate_response(prompt, images))
+            if not reply_text and not mood:
+                raise ValueError("the reply had only an unknown sticker")
             answered = True
         except Exception as e:
             logger.error(f"LLM Error: {e}", exc_info=True)
             reply_text = settings.ERROR_MESSAGE
 
         # Reply to LINE
-        response = await line_bot_api.reply_message(
-            ReplyMessageRequest(
-                reply_token=event.reply_token,
-                messages=[TextMessage(text=reply_text)]
-            )
-        )
+        sent_ids = await send_reply(line_bot_api, event.reply_token, reply_text, mood)
+        if mood:
+            # So that it knows which stickers it used
+            reply_text = f"{reply_text} [貼圖:{mood}]".strip()
         if answered:
-            record_reply(conversation_id, response.sent_messages[0].id, reply_text, list(images))
+            record_reply(conversation_id, sent_ids, reply_text, list(images))
 
         elapsed = time.perf_counter() - start_time
         logger.debug(f"[{conversation_id}] -> ({elapsed:.2f}s) {reply_text}")

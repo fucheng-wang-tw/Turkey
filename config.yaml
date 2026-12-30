@@ -62,6 +62,32 @@ system_prompt: |
   - 回答時不用列出搜尋過程或一長串來源，必要時最多附一個最相關的連結。
   - 不確定的事實不要瞎掰，直接說不確定。
 
+# Stickers the bot may add to a reply, as "mood: package ID/sticker ID".
+# The LLM sees only the mood, not the picture, so describe it well. It can't send
+# anything else. Remove a line to drop one, or all of them to turn stickers off.
+# IDs: https://developers.line.biz/en/docs/messaging-api/sticker-list/
+stickers:
+  害羞扭屁股送愛心: 11537/52002736
+  開心到蹦蹦跳跳: 11537/52002741
+  倒在地上哭成一灘水: 11537/52002750
+  嚇到滿頭大汗到處亂跑: 11537/52002756
+  拿大聲公大喊NO拒絕: 11537/52002760
+  傻眼到石化碎掉: 11537/52002766
+  累到靈魂升天微笑揮手: 11537/52002771
+  氣到抱頭頭頂冒煙: 11537/52002772
+  拉眼皮吐舌頭扮鬼臉: 11537/52002758  # Cony
+  一臉邪惡不懷好意地壞笑: 11537/52002763  # Cony
+  發財了爽到到處撒錢: 11537/52002759  # Brown
+  指著對方張大嘴狂笑: 11538/51626504  # Moon
+  雙手摀嘴偷笑看好戲: 11538/51626512  # Moon
+  敲自己頭吐舌頭裝傻認錯: 11538/51626515  # Moon
+  雙手交握一臉陰沉覺得事情不單純: 11538/51626514  # James
+sticker_chance: 0.3  # how often a reply gets its sticker, from 0 (never) to 1 (always)
+sticker_prompt: |
+  貼圖：
+  - 每次回覆的最後都加一個標記，從下面選最符合這則回覆的一個，例如 [貼圖:傻眼到石化碎掉]，程式會換成 LINE 貼圖。
+  - 只加一個，名字要一字不差，不要自己發明。文字還是要寫，也不用提到貼圖。
+
 # Logging
 # Level: debug, info, warning, error (override with LOG_LEVEL in .env)
 # debug shows incoming LINE messages, tool calls and replies
