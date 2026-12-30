@@ -13,6 +13,7 @@ from linebot.v3.webhooks import MessageEvent, UnsendEvent
 from .config import settings
 from .context import record_message, record_unsend
 from .handlers import handle_message_event, is_calling_bot
+from .interject import should_interject
 
 # Configure logging
 logging.basicConfig(
@@ -98,9 +99,10 @@ async def handle_callback(
             if recorded is None:
                 continue
             message, before = recorded
-            if is_calling_bot(message):
+            called = is_calling_bot(message)
+            if called or should_interject(event, message):
                 background_tasks.add_task(
-                    handle_message_event, event, message, before, line_bot_api, line_blob_api
+                    handle_message_event, event, message, before, line_bot_api, line_blob_api, called
                 )
 
     return "OK"

@@ -285,10 +285,11 @@ def _format(message: ChatMessage, names: Dict[Optional[str], str],
 
 async def build_prompt(event: MessageEvent, message: ChatMessage,
                        before: List[ChatMessage], attached: List[int],
-                       api: AsyncMessagingApi) -> str:
+                       api: AsyncMessagingApi, called: bool = True) -> str:
     """
     The recent conversation, followed by the message to answer.
-    `attached` are the numbers of the images that go with it.
+    `attached` are the numbers of the images that go with it. `called` is False when
+    the bot joins in by itself.
     """
     recent = _recent(message, before)
     # A quoted message is shown even when it is too old to be listed itself
@@ -304,7 +305,9 @@ async def build_prompt(event: MessageEvent, message: ChatMessage,
     lines = []
     if recent:
         lines += ["[最近的聊天紀錄]", *(_format(m, names, by_id, attached, MAX_TEXT_LENGTH) for m in recent), ""]
-    lines += ["[現在叫你的訊息]", _format(message, names, by_id, attached, None)]
+    lines += ["[現在叫你的訊息]" if called else "[最新的訊息]", _format(message, names, by_id, attached, None)]
+    if not called:
+        lines += ["", settings.INTERJECT_PROMPT.rstrip()]
     prompt = "\n".join(lines)
     logger.debug(
         f"[{conversation_id}] context: {len(recent)} messages used, "

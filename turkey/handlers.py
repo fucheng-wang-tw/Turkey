@@ -17,6 +17,7 @@ from linebot.v3.webhooks import MessageEvent
 
 from .config import settings
 from .context import ChatMessage, build_prompt, get_conversation_id, load_images, record_reply
+from .interject import cancel_interjection, is_skip
 from .llm import SUPPORTS_IMAGES, generate_response
 from .stickers import take_sticker
 
@@ -61,9 +62,9 @@ async def send_reply(api: AsyncMessagingApi, reply_token: str, text: str, mood: 
 
 async def handle_message_event(event: MessageEvent, message: ChatMessage,
                                before: List[ChatMessage], line_bot_api: AsyncMessagingApi,
-                               line_blob_api: AsyncMessagingApiBlob) -> None:
+                               line_blob_api: AsyncMessagingApiBlob, called: bool = True) -> None:
     """
-    Answer a LINE message that calls the bot.
+    Answer a LINE message that calls the bot, or join in if `called` is False.
     `before` is the conversation up to that message.
     """
     try:
@@ -86,14 +87,22 @@ async def handle_message_event(event: MessageEvent, message: ChatMessage,
         try:
             if SUPPORTS_IMAGES:
                 images = await load_images(message, before, line_blob_api)
-            prompt = await build_prompt(event, message, before, list(images), line_bot_api)
-            reply_text, mood, sticker_note = take_sticker(await generate_response(prompt, images))
+            prompt = await build_prompt(event, message, before, list(images), line_bot_api, called)
+            reply_text = await generate_response(prompt, images)
+            if not called and is_skip(reply_text):
+                cancel_interjection(conversation_id)
+                logger.info(f"Chose not to join in {conversation_id}")
+                return
+            reply_text, mood, sticker_note = take_sticker(reply_text)
             reply_text = shorten_reply(reply_text)
             if not reply_text and not mood:
                 raise ValueError("the reply was empty or had only an unknown sticker")
             answered = True
         except Exception as e:
             logger.error(f"LLM Error: {e}", exc_info=True)
+            if not called:
+                cancel_interjection(conversation_id)
+                return  # nobody is waiting for an answer
             reply_text = settings.ERROR_MESSAGE
 
         # Reply to LINE
@@ -108,7 +117,7 @@ async def handle_message_event(event: MessageEvent, message: ChatMessage,
         logger.debug(f"[{conversation_id}] -> ({elapsed:.2f}s) {reply_text}")
         logger.info(
             f"Replied to {conversation_id} in {elapsed:.2f}s "
-            f"(keyword match -> LINE reply API), sticker: {sticker_note}"
+            f"({'keyword match' if called else 'joined in'} -> LINE reply API), sticker: {sticker_note}"
         )
 
     except Exception as e:

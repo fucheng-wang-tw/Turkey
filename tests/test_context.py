@@ -21,7 +21,7 @@ settings.LOG_FILE = os.devnull  # before main opens it
 from fastapi.testclient import TestClient
 from PIL import Image
 from linebot.v3.messaging import ApiException
-from turkey import context, handlers, main, stickers
+from turkey import context, handlers, interject, main, stickers
 
 
 class ContextTest(unittest.TestCase):
@@ -29,6 +29,7 @@ class ContextTest(unittest.TestCase):
         context.CHATS.clear()
         context.NAMES.clear()
         context.IMAGE_COUNTS.clear()
+        interject.LAST_INTERJECTION.clear()
         self.now = time.time()
         self.next_id = 0
         self.line = AsyncMock()
@@ -42,6 +43,7 @@ class ContextTest(unittest.TestCase):
         for p in (patch.object(main, "line_bot_api", self.line),
                   patch.object(main, "line_blob_api", self.blob),
                   patch.object(handlers, "SUPPORTS_IMAGES", True),
+                  patch.object(settings, "INTERJECT_CHANCE", 0),
                   patch.object(handlers, "generate_response", self.llm)):
             p.start()
             self.addCleanup(p.stop)
@@ -245,6 +247,30 @@ class ContextTest(unittest.TestCase):
             self.assertEqual((text, mood), ("蛤", "石化" if sent else None), tag)
         self.assertEqual(stickers.take_sticker("蛤[貼圖[貼圖:x]:石化|1]\ud83d")[0], "蛤")
         self.assertEqual(stickers.take_sticker("你傳的[貼圖]我看不到")[0], "你傳的[貼圖]我看不到")
+
+    def test_joins_in(self):
+        self.say("好無聊")
+        self.line.reply_message.assert_not_awaited()
+        with patch.object(settings, "INTERJECT_CHANCE", 1), patch.object(settings, "INTERJECT_COOLDOWN_MINUTES", 10):
+            for skip in ("[略過]", "【略過】", "略過。", "[略過] [貼圖:x|0.1]"):
+                self.llm.return_value = skip
+                self.say("我好難過")
+            self.llm.side_effect = RuntimeError("boom")
+            with self.assertLogs("turkey.handlers", "ERROR"):
+                self.say("嗨")
+            self.image()
+            self.line.reply_message.assert_not_awaited()  # quiet when skipping, failing or on images
+
+            self.llm.side_effect, self.llm.return_value = None, "這話題可以略過了啦"
+            self.say("吃飽了")
+            self.assertEqual(self.sent(), ["這話題可以略過了啦"])
+            self.assertIn("[最新的訊息]", self.prompt())
+            self.assertNotIn("[現在叫你的訊息]", self.prompt())
+            self.say("喔")
+            self.assertEqual(self.line.reply_message.await_count, 1)  # cooldown
+            self.say("火雞")
+            self.assertEqual(self.line.reply_message.await_count, 2)  # calling it always works
+            self.assertIn("[現在叫你的訊息]", self.prompt())
 
     def test_long_reply_is_cut(self):
         self.llm.return_value = "哈" + "😂" * 3000

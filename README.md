@@ -24,6 +24,7 @@ turkey_v2/
 │   │   ├── gemini.py
 │   │   ├── openai.py
 │   │   └── anthropic.py
+│   ├── interject.py       # When to join in without being called
 │   ├── stickers.py        # Stickers added to replies
 │   ├── tools.py           # The bot's own tools (Gemini)
 │   ├── context.py         # Recent messages and the prompt built from them
@@ -205,7 +206,8 @@ Set your LINE webhook URL to:
 https://your-domain.com/callback
 ```
 
-The bot only responds to text messages starting with configured keywords (default: `欸`, `火雞`).
+The bot responds to text messages starting with configured keywords (default: `欸`, `火雞`),
+and sometimes [joins in](#joining-in) by itself.
 
 ## Chat Context
 
@@ -221,6 +223,12 @@ it, and sends them to the LLM when someone does. Tell the group about this.
 - Photos are numbered per chat (`[圖片1]`, `[圖片2]`...), in album order. A photo keeps its
   number in later prompts, and those not sent this time are marked so.
 - Stickers and other files are only noted as `[貼圖]`, `[檔案]` and so on.
+
+## Joining In
+
+In groups, the bot sometimes joins in without being called. `interject_chance` in
+`config.yaml` sets how often (0 turns it off), and `interject_cooldown_minutes` the
+time between two. The LLM stays quiet if the topic is serious or it has nothing to add.
 
 ## Stickers
 

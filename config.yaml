@@ -62,6 +62,17 @@ system_prompt: |
   - 回答時不用列出搜尋過程或一長串來源，必要時最多附一個最相關的連結。
   - 不確定的事實不要瞎掰，直接說不確定。
 
+# Joining a group conversation without being called. It replies to someone's message, so
+# it doesn't count towards LINE's quota. Each try uses the LLM, even if it stays quiet.
+interject_chance: 0.15          # for each text message that doesn't call the bot, 0 = never
+interject_cooldown_minutes: 3   # wait at least this long after joining in
+interject_prompt: |
+  （沒有人叫你。你在旁邊看到上面的對話，想插一句話。）
+  - 只說一句，短、自然，像群組裡的朋友隨口接話。接的是現在的話題，不要打招呼，也不要解釋你為什麼插話。
+  - 不要問問題，不要給沒人要的建議，不要搜尋。
+  - 以下情況只回覆 [略過]，不要加別的：有人難過、吵架或在講嚴肅的事；兩個人在講私事；看不懂在聊什麼；想不到有趣或有用的話。
+  - 寧可略過，也不要講無聊的話。
+
 # Stickers the bot may add to a reply, as "mood: package ID/sticker ID".
 # The LLM sees only the mood, not the picture, so describe it well. It can't send
 # anything else. Remove a line to drop one, or all of them to turn stickers off.

@@ -72,6 +72,10 @@ class Settings:
             f"{SYSTEM_PROMPT.rstrip()}\n\n{_config.get('sticker_prompt', '').rstrip()}\n"
             f"可用的貼圖：{'、'.join(STICKERS)}\n"
         )
+    # Joining a group conversation without being called
+    INTERJECT_CHANCE: float = _config.get("interject_chance", 0)
+    INTERJECT_COOLDOWN_MINUTES: float = _config.get("interject_cooldown_minutes", 10)
+    INTERJECT_PROMPT: str = _config.get("interject_prompt", "")
     # Tool rules added to the system prompt: our own tools, or Claude's built-in ones
     CUSTOM_TOOLS_PROMPT: str = _config.get("custom_tools_prompt", "")
     ANTHROPIC_TOOLS_PROMPT: str = _config.get("anthropic_tools_prompt", "")
@@ -113,13 +117,14 @@ class Settings:
             logging.error("ANTHROPIC_API_KEY must be set when using Anthropic format.")
             sys.exit(1)
 
-        for name in ("CONTEXT_MAX_MESSAGES", "CONTEXT_MAX_MINUTES", "CONTEXT_MAX_IMAGES", "CONTEXT_IMAGE_SIZE"):
+        for name in ("CONTEXT_MAX_MESSAGES", "CONTEXT_MAX_MINUTES", "CONTEXT_MAX_IMAGES", "CONTEXT_IMAGE_SIZE",
+                     "INTERJECT_COOLDOWN_MINUTES"):
             value = getattr(cls, name)
-            if type(value) not in ((int, float) if name == "CONTEXT_MAX_MINUTES" else (int,)) or value < 0:
+            if type(value) not in ((int, float) if name.endswith("_MINUTES") else (int,)) or value < 0:
                 logging.error(f"{name.lower()} must be a number, 0 or higher (whole, except for minutes).")
                 sys.exit(1)
 
-        for name in ("STICKER_MIN_SCORE", "STICKER_CHANCE"):
+        for name in ("STICKER_MIN_SCORE", "STICKER_CHANCE", "INTERJECT_CHANCE"):
             value = getattr(cls, name)
             if type(value) not in (int, float) or not 0 <= value <= 1:
                 logging.error(f"{name.lower()} must be a number from 0 to 1.")
