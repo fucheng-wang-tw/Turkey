@@ -1,0 +1,39 @@
+services:
+  turkey:
+    build: .
+    image: turkey
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # No ports: only cloudflared reaches the bot, over the compose network.
+    # Names without a value are read from .env, and left out if not set there.
+    environment:
+      - LINE_CHANNEL_ACCESS_TOKEN
+      - LINE_CHANNEL_SECRET
+      - API_FORMAT
+      - GEMINI_API_KEY
+      - OPENAI_API_KEY
+      - OPENAI_BASE_URL
+      - ANTHROPIC_API_KEY
+      - ANTHROPIC_BASE_URL
+      - TAVILY_API_KEY
+      - LOG_LEVEL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:7777/', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate run
+    restart: unless-stopped
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set it in .env}
+    depends_on:
+      turkey:
+        condition: service_healthy

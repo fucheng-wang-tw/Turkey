@@ -1,0 +1,6 @@
+*
+!requirements.txt
+!run.py
+!config.yaml
+!turkey
+**/__pycache__

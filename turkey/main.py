@@ -16,13 +16,13 @@ from .handlers import handle_message_event, is_calling_bot
 from .interject import should_interject
 
 # Configure logging
+log_handlers = [logging.StreamHandler(sys.stderr)]
+if settings.LOG_FILE:
+    log_handlers.append(logging.FileHandler(settings.LOG_FILE))
 logging.basicConfig(
     level=settings.THIRD_PARTY_LOG_LEVEL,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler(settings.LOG_FILE),
-        logging.StreamHandler(sys.stderr)
-    ]
+    handlers=log_handlers
 )
 logging.getLogger("turkey").setLevel(settings.LOG_LEVEL)
 logger = logging.getLogger(__name__)

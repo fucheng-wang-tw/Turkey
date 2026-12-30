@@ -96,7 +96,8 @@ class Settings:
     LOG_LEVEL: int = logging.getLevelName(LOG_LEVEL_NAME) if LOG_LEVEL_NAME in ("DEBUG", "INFO", "WARNING", "ERROR") else logging.WARNING
     # Third-party libraries (httpx, google_genai, uvicorn...) never go below WARNING
     THIRD_PARTY_LOG_LEVEL: int = max(LOG_LEVEL, logging.WARNING)
-    LOG_FILE: str = _config.get("log_file", "/var/log/turkey.log")
+    # The LOG_FILE environment variable wins over config.yaml; empty means stderr only
+    LOG_FILE: str = os.getenv("LOG_FILE", _config.get("log_file", "/var/log/turkey.log"))
 
     @classmethod
     def validate(cls) -> None:

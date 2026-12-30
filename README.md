@@ -36,6 +36,9 @@ turkey_v2/
 ├── .env.example           # Example environment file
 ├── requirements.txt       # Python dependencies
 ├── run.py                 # Entry point
+├── Dockerfile
+├── docker-compose.yml     # The bot and its Cloudflare Tunnel
+├── DEPLOY.md              # How to deploy with Docker
 └── README.md
 
 ```
@@ -130,6 +133,14 @@ python run.py
 uvicorn turkey.main:app --host 0.0.0.0 --port 7777
 ```
 
+### Run with Docker and Cloudflare Tunnel
+
+```bash
+docker compose up -d --build
+```
+
+This needs a `TUNNEL_TOKEN` in `.env`. See [DEPLOY.md](DEPLOY.md) for the setup.
+
 ## API Formats
 
 ### Gemini (Google GenAI)
@@ -181,7 +192,8 @@ ANTHROPIC_API_KEY=any-value  # its LOCAL_API_KEY, if set
 ## Logging
 
 Logs are written to:
-- File path configured in `config.yaml` (default: `/var/log/turkey.log`)
+- File path configured in `config.yaml` (default: `/var/log/turkey.log`), or the
+  `LOG_FILE` environment variable. Empty turns the file off, as the Docker image does
 - `stderr` (console)
 
 Log level is set by `log_level` in `config.yaml` (default `warning`) and can be
