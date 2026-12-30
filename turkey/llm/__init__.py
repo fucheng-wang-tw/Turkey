@@ -1,7 +1,10 @@
 """LLM providers, one module each. Only the one set by API_FORMAT is loaded.
 
 Every provider module has the same entry point:
-    async def generate_response(history_queue: Deque[dict], user_text: str) -> str
+    async def generate_response(prompt: str, images: Optional[Dict[int, bytes]] = None) -> str
+
+The prompt already contains the recent conversation (see context.py). Images are
+JPEG data by image number: 3 is called [圖片3] in the prompt. Only Anthropic gets any.
 """
 
 from ..config import settings
@@ -13,4 +16,6 @@ elif settings.API_FORMAT == "anthropic":
 else:  # settings.validate() rejects anything other than "openai" at startup
     from .openai import generate_response
 
-__all__ = ["generate_response"]
+SUPPORTS_IMAGES = settings.API_FORMAT == "anthropic"
+
+__all__ = ["SUPPORTS_IMAGES", "generate_response"]

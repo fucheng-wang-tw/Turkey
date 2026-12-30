@@ -1,7 +1,7 @@
 """OpenAI-compatible APIs."""
 
 import logging
-from typing import Deque
+from typing import Dict, Optional
 
 from openai import OpenAI
 
@@ -13,21 +13,15 @@ client = OpenAI(api_key=settings.OPENAI_API_KEY, base_url=settings.OPENAI_BASE_U
 logger.info(f"Initialized OpenAI client at {settings.OPENAI_BASE_URL} with models: {settings.OPENAI_MODELS}")
 
 
-async def generate_response(history_queue: Deque[dict], user_text: str) -> str:
+async def generate_response(prompt: str, images: Optional[Dict[int, bytes]] = None) -> str:
     """
-    Call OpenAI-compatible API with history and system prompt.
-    Tries models in order until one succeeds.
+    Call OpenAI-compatible API with the system prompt.
+    Tries models in order until one succeeds. Images are not supported yet.
     """
     # Build messages in OpenAI format
     messages = [{"role": "system", "content": f"{settings.SYSTEM_PROMPT.rstrip()}\n\n{settings.CUSTOM_TOOLS_PROMPT}"}]
 
-    # Add historical messages (convert 'model' role to 'assistant' for OpenAI)
-    for entry in history_queue:
-        role = "assistant" if entry["role"] == "model" else entry["role"]
-        messages.append({"role": role, "content": entry["text"]})
-
-    # Add current user message
-    messages.append({"role": "user", "content": user_text})
+    messages.append({"role": "user", "content": prompt})
 
     errors = []
     for model in settings.OPENAI_MODELS:

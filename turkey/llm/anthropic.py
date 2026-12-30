@@ -1,8 +1,10 @@
 """Anthropic Messages API (or a compatible endpoint), with its built-in web tools."""
 
 import asyncio
+import base64
 import logging
-from typing import Deque
+import time
+from typing import Dict, Optional
 
 from anthropic import AsyncAnthropic
 
@@ -22,8 +24,6 @@ TOOLS = [
     {"type": "web_fetch_20260318", "name": "web_fetch", "max_uses": 1},
 ]
 
-EMPTY_MESSAGE_TEXT = "（使用者只叫了你一聲，沒有其他內容）"
-
 client = AsyncAnthropic(
     api_key=settings.ANTHROPIC_API_KEY,
     base_url=settings.ANTHROPIC_BASE_URL,
@@ -37,6 +37,7 @@ async def _ask_anthropic(model: str, messages: list, system_prompt: str) -> str:
     messages = list(messages)
     content = []
     for _ in range(MAX_REQUESTS):
+        started = time.perf_counter()
         # No temperature: the current API rejects sampling parameters
         response = await client.messages.create(
             model=model,
@@ -47,6 +48,11 @@ async def _ask_anthropic(model: str, messages: list, system_prompt: str) -> str:
             output_config={"effort": settings.ANTHROPIC_EFFORT},
         )
         content += response.content
+        logger.debug(
+            f"Anthropic response: model={response.model} stop={response.stop_reason} "
+            f"time={time.perf_counter() - started:.2f}s "
+            f"blocks={[block.type for block in response.content]} usage={response.usage.to_dict()}"
+        )
         if response.stop_reason != "pause_turn":
             break
         # Send the paused turn back as-is and the API continues it
@@ -66,19 +72,17 @@ async def _ask_anthropic(model: str, messages: list, system_prompt: str) -> str:
     return "".join(reply).strip()
 
 
-async def generate_response(history_queue: Deque[dict], user_text: str) -> str:
+async def generate_response(prompt: str, images: Optional[Dict[int, bytes]] = None) -> str:
     """
-    Call the Anthropic Messages API (or a compatible endpoint) with history
-    and system prompt. Tries models in order until one succeeds.
+    Call the Anthropic Messages API (or a compatible endpoint) with the
+    system prompt. Tries models in order until one succeeds.
     """
-    messages = [
-        {
-            "role": "assistant" if entry["role"] == "model" else "user",
-            # The API rejects empty text, e.g. when only the keyword was sent
-            "content": entry["text"] or EMPTY_MESSAGE_TEXT,
-        }
-        for entry in [*history_queue, {"role": "user", "text": user_text}]
-    ]
+    # Images go before the text, as the API docs recommend
+    content = []
+    for number, image in (images or {}).items():
+        source = {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(image).decode()}
+        content += [{"type": "text", "text": f"[圖片{number}]"}, {"type": "image", "source": source}]
+    messages = [{"role": "user", "content": [*content, {"type": "text", "text": prompt}]}]
     system_prompt = build_system_prompt(settings.ANTHROPIC_TOOLS_PROMPT)
 
     errors = []

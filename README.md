@@ -6,7 +6,7 @@ A LINE chatbot powered by LLM APIs (Google Gemini, OpenAI-compatible or Anthropi
 
 - **Multi-API Support**: Switch between Gemini, OpenAI-compatible and Anthropic APIs via configuration
 - **Model Fallback**: Automatically tries backup models if the primary fails
-- **Conversation Memory**: Maintains conversation history per user/group (configurable limit)
+- **Chat Context**: Reads the recent conversation, with names, so it can follow the topic (configurable limits)
 - **Keyword Activation**: Only responds to messages starting with configured keywords
 - **Taiwan-Localized**: Responds in casual Traditional Chinese (Taiwan)
 
@@ -25,8 +25,10 @@ turkey_v2/
 │   │   ├── openai.py
 │   │   └── anthropic.py
 │   ├── tools.py           # The bot's own tools (Gemini)
+│   ├── context.py         # Recent messages and the prompt built from them
 │   ├── handlers.py        # LINE event handlers
 │   └── main.py            # FastAPI application
+├── tests/                 # Unit tests
 ├── config.yaml            # Application settings
 ├── .env                   # Secrets (not in git)
 ├── .env.example           # Example environment file
@@ -78,8 +80,11 @@ Required environment variables:
 Edit `config.yaml` to customize:
 
 ```yaml
-# Conversation settings
-max_history_length: 20
+# Chat context
+context_max_messages: 30
+context_max_minutes: 60
+context_max_images: 2
+context_image_size: 1280
 
 # Keywords that trigger the bot
 keywords:
@@ -187,7 +192,8 @@ LOG_LEVEL=debug python run.py
 - `error`: requests that failed (the user got `error_message`)
 - `warning`: recovered problems (model fallback, tool failures)
 - `info`: one summary line per reply, startup info
-- `debug`: incoming LINE messages (`<-`), model attempts, tool calls, replies (`->`)
+- `debug`: incoming LINE messages (`<-`), the full prompt, model attempts, token usage,
+  tool calls, replies (`->`). This writes the chat to the log, so use it only for testing
 
 Third-party libraries (httpx, google_genai, uvicorn) stay at `warning` or above.
 
@@ -199,6 +205,27 @@ https://your-domain.com/callback
 ```
 
 The bot only responds to text messages starting with configured keywords (default: `欸`, `火雞`).
+
+## Chat Context
+
+The bot remembers recent messages in each chat, including those that don't call
+it, and sends them to the LLM when someone does. Tell the group about this.
+
+- Limits are `context_max_messages` and `context_max_minutes` in `config.yaml`.
+- Messages are kept in memory only; a restart clears them.
+- Unsent messages stay in the context, marked as unsent.
+- With Anthropic, the bot also looks at up to `context_max_images` photos per reply: a
+  quoted one first, then the newest. They are downloaded only when the bot is called,
+  shrunk to `context_image_size`, and kept in memory with their message.
+- Photos are numbered per chat (`[圖片1]`, `[圖片2]`...), in album order. A photo keeps its
+  number in later prompts, and those not sent this time are marked so.
+- Stickers and other files are only noted as `[貼圖]`, `[檔案]` and so on.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests
+```
 
 ## License
 

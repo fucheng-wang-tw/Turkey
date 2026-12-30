@@ -1,7 +1,7 @@
 """Gemini, with the bot's own function-calling tools."""
 
 import logging
-from typing import Deque
+from typing import Dict, Optional
 
 from google import genai
 from google.genai import types
@@ -128,29 +128,12 @@ def _generate_with_tools(model: str, contents: list, system_prompt: str) -> type
     return response
 
 
-async def generate_response(history_queue: Deque[dict], user_text: str) -> str:
+async def generate_response(prompt: str, images: Optional[Dict[int, bytes]] = None) -> str:
     """
-    Call Gemini API with history and system prompt.
-    Tries models in order until one succeeds.
+    Call Gemini API with the system prompt.
+    Tries models in order until one succeeds. Images are not supported yet.
     """
-    contents = []
-
-    # Add historical messages
-    for entry in history_queue:
-        contents.append(
-            types.Content(
-                role=entry["role"],
-                parts=[types.Part.from_text(text=entry["text"])]
-            )
-        )
-
-    # Add the current user message
-    contents.append(
-        types.Content(
-            role="user",
-            parts=[types.Part.from_text(text=user_text)]
-        )
-    )
+    contents = [types.Content(role="user", parts=[types.Part.from_text(text=prompt)])]
 
     system_prompt = build_system_prompt(settings.CUSTOM_TOOLS_PROMPT)
 

@@ -66,7 +66,11 @@ class Settings:
     # Tool rules added to the system prompt: our own tools, or Claude's built-in ones
     CUSTOM_TOOLS_PROMPT: str = _config.get("custom_tools_prompt", "")
     ANTHROPIC_TOOLS_PROMPT: str = _config.get("anthropic_tools_prompt", "")
-    MAX_HISTORY_LENGTH: int = _config.get("max_history_length", 20)
+    # Chat context: how much of the recent conversation the bot reads
+    CONTEXT_MAX_MESSAGES: int = _config.get("context_max_messages", 30)
+    CONTEXT_MAX_MINUTES: float = _config.get("context_max_minutes", 60)
+    CONTEXT_MAX_IMAGES: int = _config.get("context_max_images", 2)
+    CONTEXT_IMAGE_SIZE: int = _config.get("context_image_size", 1280)
     KEYWORDS: List[str] = _config.get("keywords", ["欸", "火雞"])
     ERROR_MESSAGE: str = _config.get(
         "error_message",
@@ -99,6 +103,12 @@ class Settings:
         if cls.API_FORMAT == "anthropic" and not cls.ANTHROPIC_API_KEY:
             logging.error("ANTHROPIC_API_KEY must be set when using Anthropic format.")
             sys.exit(1)
+
+        for name in ("CONTEXT_MAX_MESSAGES", "CONTEXT_MAX_MINUTES", "CONTEXT_MAX_IMAGES", "CONTEXT_IMAGE_SIZE"):
+            value = getattr(cls, name)
+            if type(value) not in ((int, float) if name == "CONTEXT_MAX_MINUTES" else (int,)) or value < 0:
+                logging.error(f"{name.lower()} must be a number, 0 or higher (whole, except for minutes).")
+                sys.exit(1)
 
         if cls.ANTHROPIC_EFFORT not in ("low", "medium", "high", "xhigh", "max"):
             logging.error(

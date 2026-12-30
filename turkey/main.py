@@ -6,12 +6,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, BackgroundTasks, HTTPException, Header
 from linebot.v3 import WebhookParser
-from linebot.v3.messaging import AsyncApiClient, AsyncMessagingApi, Configuration
+from linebot.v3.messaging import AsyncApiClient, AsyncMessagingApi, AsyncMessagingApiBlob, Configuration
 from linebot.v3.exceptions import InvalidSignatureError
-from linebot.v3.webhooks import MessageEvent, TextMessageContent
+from linebot.v3.webhooks import MessageEvent, UnsendEvent
 
 from .config import settings
-from .handlers import handle_message_event
+from .context import record_message, record_unsend
+from .handlers import handle_message_event, is_calling_bot
 
 # Configure logging
 logging.basicConfig(
@@ -32,18 +33,20 @@ settings.validate()
 configuration = Configuration(access_token=settings.LINE_CHANNEL_ACCESS_TOKEN)
 parser = WebhookParser(settings.LINE_CHANNEL_SECRET)
 
-# Global LINE API client (initialized in lifespan)
+# Global LINE API clients (initialized in lifespan)
 line_bot_api: AsyncMessagingApi = None
+line_blob_api: AsyncMessagingApiBlob = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager."""
-    global line_bot_api
+    global line_bot_api, line_blob_api
 
     # Startup
     async_api_client = AsyncApiClient(configuration)
     line_bot_api = AsyncMessagingApi(async_api_client)
+    line_blob_api = AsyncMessagingApiBlob(async_api_client)
     logger.info(f"Turkey bot started with {settings.API_FORMAT.upper()} API format")
 
     yield
@@ -69,7 +72,8 @@ async def handle_callback(
     """
     LINE webhook endpoint.
     Verifies signature, returns 200 OK immediately,
-    and processes messages in background tasks.
+    remembers messages as context, and answers the ones
+    that call the bot in background tasks.
     """
     if x_line_signature is None:
         raise HTTPException(status_code=400, detail="X-Line-Signature header is missing")
@@ -84,8 +88,20 @@ async def handle_callback(
         raise HTTPException(status_code=400, detail="Invalid signature")
 
     for event in events:
-        if isinstance(event, MessageEvent) and isinstance(event.message, TextMessageContent):
-            background_tasks.add_task(handle_message_event, event, line_bot_api)
+        if event.source is None:
+            continue
+        if isinstance(event, UnsendEvent):
+            record_unsend(event)
+        elif isinstance(event, MessageEvent):
+            # Recorded here, not in the background task, to keep the order of arrival
+            recorded = record_message(event)
+            if recorded is None:
+                continue
+            message, before = recorded
+            if is_calling_bot(message):
+                background_tasks.add_task(
+                    handle_message_event, event, message, before, line_bot_api, line_blob_api
+                )
 
     return "OK"
 
